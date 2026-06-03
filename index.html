@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>海南文献资料库</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="#top" aria-label="海南文献资料库首页">
+            <span class="brand-mark">HI</span>
+            <span>
+                <strong>海南文献资料库</strong>
+                <small>HAINAN RESEARCH ARCHIVE</small>
+            </span>
+        </a>
+        <span class="archive-status"><span class="status-dot"></span>本地资料库</span>
+    </header>
+
+    <main id="top">
+        <section class="hero">
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <p class="eyebrow">HAINAN RESEARCH ARCHIVE</p>
+                <h1>海南文献资料库</h1>
+                <p class="hero-copy">汇集海南相关研究文献，支持关键词检索与分类浏览。</p>
+                <form id="heroSearchForm" class="hero-search" role="search">
+                    <label class="sr-only" for="heroSearch">搜索文献</label>
+                    <input id="heroSearch" type="search" placeholder="搜索标题、作者、主题或摘要" autocomplete="off">
+                    <button type="submit">搜索</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="archive-layout" aria-label="文献检索">
+            <aside class="filters" aria-label="筛选条件">
+                <div class="filters-heading">
+                    <h2>筛选</h2>
+                    <button id="clearFilters" class="text-button" type="button">清除</button>
+                </div>
+
+                <label class="filter-label" for="yearFilter">出版年份</label>
+                <select id="yearFilter">
+                    <option value="">全部年份</option>
+                </select>
+
+                <label class="filter-label" for="languageFilter">资料语言</label>
+                <select id="languageFilter">
+                    <option value="">全部语言</option>
+                </select>
+
+                <label class="filter-label" for="topicFilter">研究主题</label>
+                <select id="topicFilter">
+                    <option value="">全部主题</option>
+                </select>
+
+                <div class="collection-note">
+                    <span>资料规模</span>
+                    <strong id="totalCount">0</strong>
+                    <small>条文献记录</small>
+                </div>
+            </aside>
+
+            <section class="results-panel">
+                <div class="results-toolbar">
+                    <div>
+                        <p class="section-kicker">SEARCH RESULTS</p>
+                        <h2><span id="resultCount">0</span> 条检索结果</h2>
+                    </div>
+                    <div class="toolbar-actions">
+                        <label class="sr-only" for="inlineSearch">搜索文献</label>
+                        <input id="inlineSearch" class="inline-search" type="search" placeholder="输入关键词" autocomplete="off">
+                        <label class="sr-only" for="sortOrder">排序方式</label>
+                        <select id="sortOrder">
+                            <option value="relevance">相关度排序</option>
+                            <option value="year-desc">年份从新到旧</option>
+                            <option value="year-asc">年份从旧到新</option>
+                            <option value="title">标题排序</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="activeFilters" class="active-filters" aria-live="polite"></div>
+                <div id="results" class="results-list"></div>
+                <div id="emptyState" class="empty-state" hidden>
+                    <h3>没有找到匹配的资料</h3>
+                    <p>请尝试更换关键词或清除部分筛选条件。</p>
+                </div>
+
+                <nav id="pagination" class="pagination" aria-label="分页"></nav>
+            </section>
+        </section>
+    </main>
+
+    <dialog id="detailsDialog" class="details-dialog">
+        <div class="dialog-header">
+            <p class="section-kicker">DOCUMENT DETAILS</p>
+            <button id="closeDialog" class="icon-button" type="button" aria-label="关闭详情">×</button>
+        </div>
+        <div id="dialogContent"></div>
+    </dialog>
+
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
