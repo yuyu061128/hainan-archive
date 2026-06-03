@@ -1,6 +1,7 @@
 const PAGE_SIZE = 12;
 const records = window.LITERATURE_RECORDS || [];
 const meta = window.LITERATURE_META || { total: 0, years: [], languages: [], topics: [] };
+const dataLoadFailed = !Array.isArray(window.LITERATURE_RECORDS) || records.length === 0;
 
 const state = {
     query: "",
@@ -43,9 +44,39 @@ const searchIndexes = records.map((record) => normalize([
     record.language,
     record.publisher,
 ].join(" ")));
+const compactSearchIndexes = searchIndexes.map((value) => compact(value));
 
 function normalize(value) {
     return String(value || "").toLocaleLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function compact(value) {
+    return normalize(value).replace(/[\s,，.。;；:：、·'"“”‘’()（）[\]【】《》<>_\-—]+/g, "");
+}
+
+function getQueryInfo(value) {
+    const raw = normalize(value);
+    const terms = raw.split(/[\s,，;；、]+/).filter(Boolean);
+    return {
+        raw,
+        terms,
+        compact: compact(raw),
+    };
+}
+
+function textMatchesQuery(index, queryInfo) {
+    if (!queryInfo.raw) {
+        return true;
+    }
+
+    const text = searchIndexes[index];
+    const compactText = compactSearchIndexes[index];
+
+    if (text.includes(queryInfo.raw) || compactText.includes(queryInfo.compact)) {
+        return true;
+    }
+
+    return queryInfo.terms.every((term) => text.includes(term) || compactText.includes(compact(term)));
 }
 
 function escapeHtml(value) {
@@ -72,8 +103,8 @@ function fillSelect(select, items, allLabel, maxItems = Infinity) {
     });
 }
 
-function scoreRecord(record, normalizedQuery, index) {
-    if (!normalizedQuery) {
+function scoreRecord(record, queryInfo, index) {
+    if (!queryInfo.raw) {
         return 0;
     }
 
@@ -81,24 +112,34 @@ function scoreRecord(record, normalizedQuery, index) {
     const title = normalize(record.title);
     const author = normalize(record.author);
     const topics = normalize(record.topics.join(" "));
+    const compactTitle = compact(title);
+    const compactAuthor = compact(author);
+    const compactTopics = compact(topics);
 
-    if (title.includes(normalizedQuery)) score += 10;
-    if (author.includes(normalizedQuery)) score += 6;
-    if (topics.includes(normalizedQuery)) score += 5;
-    if (searchIndexes[index].includes(normalizedQuery)) score += 1;
+    if (title.includes(queryInfo.raw) || compactTitle.includes(queryInfo.compact)) score += 10;
+    if (author.includes(queryInfo.raw) || compactAuthor.includes(queryInfo.compact)) score += 6;
+    if (topics.includes(queryInfo.raw) || compactTopics.includes(queryInfo.compact)) score += 5;
+    if (searchIndexes[index].includes(queryInfo.raw) || compactSearchIndexes[index].includes(queryInfo.compact)) score += 1;
+
+    queryInfo.terms.forEach((term) => {
+        const compactTerm = compact(term);
+        if (title.includes(term) || compactTitle.includes(compactTerm)) score += 2;
+        if (topics.includes(term) || compactTopics.includes(compactTerm)) score += 1;
+    });
+
     return score;
 }
 
 function getFilteredRecords() {
-    const query = normalize(state.query);
+    const queryInfo = getQueryInfo(state.query);
     const filtered = [];
 
     records.forEach((record, index) => {
-        if (query && !searchIndexes[index].includes(query)) return;
+        if (!textMatchesQuery(index, queryInfo)) return;
         if (state.year && record.year !== state.year) return;
         if (state.language && record.language !== state.language) return;
         if (state.topic && !record.topics.includes(state.topic)) return;
-        filtered.push({ record, score: scoreRecord(record, query, index) });
+        filtered.push({ record, score: scoreRecord(record, queryInfo, index) });
     });
 
     filtered.sort((left, right) => {
@@ -193,6 +234,20 @@ function renderActiveFilters() {
 }
 
 function render() {
+    if (dataLoadFailed) {
+        elements.totalCount.textContent = "0";
+        elements.resultCount.textContent = "0";
+        elements.results.innerHTML = "";
+        elements.pagination.innerHTML = "";
+        elements.activeFilters.innerHTML = "";
+        elements.emptyState.hidden = false;
+        elements.emptyState.innerHTML = `
+            <h3>数据文件没有加载成功</h3>
+            <p>请刷新页面，或换成 Chrome / Edge / Safari 打开。不要使用微信内置浏览器。</p>
+        `;
+        return;
+    }
+
     const filteredRecords = getFilteredRecords();
     const totalPages = Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE));
     state.page = Math.min(state.page, totalPages);
